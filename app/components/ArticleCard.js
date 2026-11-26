@@ -44,7 +44,7 @@ export default function ArticleCard({ article }) {
         {article.image_url && (
           <span className="self-start text-[10.5px] font-mono uppercase tracking-wide bg-amber/10 text-amber px-2.5 py-1 rounded-full mb-3">{categoryLabel(article.category_id)}</span>
         )}
-        <h3 className="text-[18px] font-medium leading-snug line-clamp-3 transition-colors group-hover:text-amber">{article.title}</h3>
+        <h3 className="text-[17px] font-semibold leading-snug line-clamp-3 transition-colors group-hover:text-amber">{article.title}</h3>
         <p className="text-[13.5px] text-charcoal-soft mt-2.5 leading-relaxed line-clamp-3">{article.excerpt}</p>
         <div className="flex items-center gap-2.5 mt-auto pt-4">
           <Avatar photo={article.profiles?.photo_url} name={author} size={30} />

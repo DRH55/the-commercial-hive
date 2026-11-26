@@ -15,7 +15,7 @@ module.exports = {
         line: "rgba(33,29,26,0.11)",
       },
       fontFamily: {
-        display: ["Fraunces", "serif"],
+        display: ["Inter", "sans-serif"],
         body: ["Inter", "sans-serif"],
         mono: ["IBM Plex Mono", "monospace"],
       },

@@ -79,7 +79,7 @@ export default function ArticlePage() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {related.map((a) => (
               <Link key={a.id} href={`/news/${a.slug}`} className="card card-clickable block">
-                <h4 className="text-[15px] font-medium">{a.title}</h4>
+                <h4 className="text-[14.5px] font-semibold">{a.title}</h4>
               </Link>
             ))}
           </div>

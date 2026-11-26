@@ -36,7 +36,7 @@ export default function HomePage() {
         <div className="max-w-[1120px] mx-auto px-6 py-14 lg:py-16 relative z-[1] grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] items-center">
           <div className="animate-fade-in">
             <div className="text-[11px] font-mono uppercase tracking-widest text-amber font-medium mb-3">The Commercial Hive</div>
-            <h1 className="text-[clamp(34px,4.6vw,54px)] leading-[1.07] font-medium">
+            <h1 className="text-[clamp(34px,4.6vw,54px)] leading-[1.07] font-semibold">
               Where future commercial lawyers <span className="text-amber">develop</span> commercial judgement.
             </h1>
             <p className="mt-5 text-[17px] text-charcoal-soft max-w-[520px] leading-relaxed">
