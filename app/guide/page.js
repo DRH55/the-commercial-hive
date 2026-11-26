@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { CalendarClock, ExternalLink, Pencil, Plus, Trash2 } from "lucide-react";
+import { ExternalLink, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
 import { useAuth } from "../components/AuthProvider";
 
@@ -22,7 +22,7 @@ const SECTIONS = [
   },
   {
     id: "deadlines", label: "Application Deadlines", add: "Add a deadline",
-    intro: "Dates can change without notice. Always confirm on the firm's own page before you rely on one.",
+    intro: "Dates can change without notice, and some firms review applications as they arrive. Apply early, and always confirm on the firm's own page.",
     empty: "No upcoming deadlines listed yet. Check back soon.",
   },
 ];
@@ -38,6 +38,14 @@ function formatDay(value) {
   const [y, m, d] = value.split("-").map(Number);
   return new Date(y, m - 1, d).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 }
+function formatShort(value) {
+  const [y, m, d] = value.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}
+function monthOf(value) {
+  const [y, m] = value.split("-").map(Number);
+  return new Date(y, m - 1, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+}
 function daysBetween(from, to) {
   return Math.round((Date.parse(to) - Date.parse(from)) / 86400000);
 }
@@ -51,6 +59,7 @@ export default function GuidePage() {
   const [form, setForm] = useState(null); // null when closed; has an id when editing
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [search, setSearch] = useState("");
 
   async function load() {
     const { data, error: fetchError } = await supabase.from("guide_items").select("*").order("created_at", { ascending: false });
@@ -104,6 +113,7 @@ export default function GuidePage() {
       ? await supabase.from("guide_items").update(row).eq("id", form.id)
       : await supabase.from("guide_items").insert(row);
     setSaving(false);
+    setSearch("");
     if (saveError) return setError("That didn't save. Please check the details and try again.");
     setForm(null);
     load();
@@ -127,52 +137,72 @@ export default function GuidePage() {
   const inSection = (items || []).filter((i) => i.section === section);
   const isDeadlines = section === "deadlines";
   const byClosing = (a, b) => a.closes_on.localeCompare(b.closes_on);
-  const shown = isDeadlines ? inSection.filter((i) => i.closes_on >= today).sort(byClosing) : inSection;
+  const upcoming = isDeadlines
+    ? inSection.filter((i) => i.closes_on >= today).sort((a, b) => byClosing(a, b) || a.title.localeCompare(b.title))
+    : inSection;
+  const query = search.trim().toLowerCase();
+  const shown = isDeadlines && query ? upcoming.filter((i) => i.title.toLowerCase().includes(query)) : upcoming;
   const passed = isDeadlines && isEditor ? inSection.filter((i) => i.closes_on < today).sort(byClosing) : [];
+  const months = isDeadlines ? [...new Set(shown.map((i) => monthOf(i.closes_on)))] : [];
 
-  function renderItem(item, isPassed) {
-    const left = isDeadlines ? daysBetween(today, item.closes_on) : null;
+  function editorButtons(item) {
+    if (!isEditor) return null;
+    return (
+      <div className="flex gap-3 flex-shrink-0">
+        <button className="text-charcoal-soft hover:text-charcoal" onClick={() => openForm(item)} aria-label={`Edit ${item.title}`}><Pencil size={15} /></button>
+        <button className="text-charcoal-soft hover:text-red-600" onClick={() => remove(item)} aria-label={`Delete ${item.title}`}><Trash2 size={15} /></button>
+      </div>
+    );
+  }
+
+  function renderItem(item) {
     return (
       <article key={item.id} className="card">
         <div className="flex justify-between items-start gap-3">
           <h2 className="text-[17px] font-semibold leading-snug">{item.title}</h2>
-          {isEditor && (
-            <div className="flex gap-3 flex-shrink-0">
-              <button className="text-charcoal-soft hover:text-charcoal" onClick={() => openForm(item)} aria-label={`Edit ${item.title}`}><Pencil size={15} /></button>
-              <button className="text-charcoal-soft hover:text-red-600" onClick={() => remove(item)} aria-label={`Delete ${item.title}`}><Trash2 size={15} /></button>
-            </div>
-          )}
+          {editorButtons(item)}
         </div>
-        {isDeadlines && (
-          <p className="flex items-center gap-1.5 flex-wrap text-[13.5px] font-semibold mt-2">
-            <CalendarClock size={14} className="text-amber" />
-            {isPassed ? "Closed" : "Closes"} {formatDay(item.closes_on)}
-            {!isPassed && left <= 14 && (
-              <span className="text-[10.5px] font-mono uppercase tracking-wide bg-amber/10 text-amber px-2 py-0.5 rounded">
-                {left === 0 ? "Closes today" : left === 1 ? "1 day left" : `${left} days left`}
-              </span>
-            )}
-          </p>
-        )}
-        {item.body && <p className="text-[13.5px] text-charcoal-soft mt-2 leading-relaxed whitespace-pre-line break-words">{item.body}</p>}
+        <p className="text-[13.5px] text-charcoal-soft mt-2 leading-relaxed whitespace-pre-line break-words">{item.body}</p>
         {item.link_url && (
           <a href={item.link_url} target="_blank" rel="noopener noreferrer" className="text-amber text-[12.5px] font-semibold mt-3 inline-flex items-center gap-1">
-            <ExternalLink size={12} /> {isDeadlines ? "Check on the official page" : "Read more"}
+            <ExternalLink size={12} /> Read more
           </a>
         )}
-        {isDeadlines && (
-          <p className="text-[11.5px] text-charcoal-soft mt-2">
-            Last checked {formatDay(item.checked_on)}
+      </article>
+    );
+  }
+
+  // One compact row per deadline, so a long list stays easy to scan.
+  function renderDeadline(item, isPassed) {
+    const left = daysBetween(today, item.closes_on);
+    return (
+      <li key={item.id} className="flex gap-3 sm:gap-4 py-3 border-b border-line">
+        <div className="w-[56px] flex-shrink-0">
+          <div className="text-[13.5px] font-semibold">{formatShort(item.closes_on)}</div>
+          {!isPassed && left <= 7 && (
+            <div className="text-[10.5px] font-mono uppercase text-amber mt-0.5">{left === 0 ? "Today" : left === 1 ? "1 day" : `${left} days`}</div>
+          )}
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex justify-between items-start gap-3">
+            <h3 className="text-[15px] font-semibold leading-snug">{item.title}</h3>
+            {editorButtons(item)}
+          </div>
+          {item.body && <p className="text-[13px] text-charcoal-soft mt-0.5 break-words">{item.body}</p>}
+          <p className="text-[11.5px] text-charcoal-soft mt-1 flex gap-x-3 gap-y-1 flex-wrap items-center">
+            <a href={item.link_url} target="_blank" rel="noopener noreferrer" className="text-amber font-semibold inline-flex items-center gap-1">
+              <ExternalLink size={11} /> Official page
+            </a>
+            <span>
+              Checked {formatDay(item.checked_on)}
+              {isEditor && !isPassed && daysBetween(item.checked_on, today) > 30 && <span className="text-red-600"> (over a month ago)</span>}
+            </span>
             {isEditor && !isPassed && item.checked_on !== today && (
-              <>
-                {daysBetween(item.checked_on, today) > 30 && <span className="text-red-600"> (over a month ago)</span>}
-                {" · "}
-                <button className="text-amber font-semibold" onClick={() => markChecked(item)}>I've checked it today</button>
-              </>
+              <button className="text-amber font-semibold" onClick={() => markChecked(item)}>I've checked it today</button>
             )}
           </p>
-        )}
-      </article>
+        </div>
+      </li>
     );
   }
 
@@ -203,7 +233,7 @@ export default function GuidePage() {
       {isEditor && form && (
         <form onSubmit={save} className="card mt-5 flex flex-col gap-3" noValidate>
           <label className="text-xs font-semibold text-charcoal-soft">
-            {isDeadlines ? "Firm and programme" : "Title"}
+            {isDeadlines ? "Firm" : "Title"}
             <input className="field-input mt-1.5" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
           </label>
           {isDeadlines && (
@@ -219,7 +249,7 @@ export default function GuidePage() {
             </div>
           )}
           <label className="text-xs font-semibold text-charcoal-soft">
-            {isDeadlines ? "Extra details (optional)" : "Text"}
+            {isDeadlines ? "What it is for, e.g. Summer vacation scheme" : "Text"}
             <textarea className="field-input mt-1.5" rows={isDeadlines ? 2 : 7} value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} />
           </label>
           <label className="text-xs font-semibold text-charcoal-soft">
@@ -234,19 +264,34 @@ export default function GuidePage() {
         </form>
       )}
 
+      {isDeadlines && upcoming.length > 8 && (
+        <div className="relative mt-6 max-w-[360px]">
+          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-charcoal-soft" />
+          <input className="field-input pl-9" placeholder="Search by firm" aria-label="Search by firm" value={search} onChange={(e) => setSearch(e.target.value)} />
+        </div>
+      )}
+
       <div className="flex flex-col gap-4 mt-7">
         {items === null && <p className="text-charcoal-soft">Loading…</p>}
         {items !== null && loadError && <div className="card text-center text-charcoal-soft py-10">The guide couldn't load. Please refresh the page.</div>}
-        {items !== null && !loadError && shown.length === 0 && <div className="card text-center text-charcoal-soft py-10">{current.empty}</div>}
-        {shown.map((i) => renderItem(i, false))}
+        {items !== null && !loadError && shown.length === 0 && (
+          <div className="card text-center text-charcoal-soft py-10">{query && upcoming.length > 0 ? "No firm matches that search." : current.empty}</div>
+        )}
+        {!isDeadlines && shown.map(renderItem)}
+        {months.map((month) => (
+          <div key={month}>
+            <h2 className="text-[11px] font-mono uppercase tracking-widest text-amber font-medium pb-1 border-b border-line">{month}</h2>
+            <ul>{shown.filter((i) => monthOf(i.closes_on) === month).map((i) => renderDeadline(i, false))}</ul>
+          </div>
+        ))}
       </div>
 
       {passed.length > 0 && (
-        <div className="mt-10">
-          <div className="text-[11px] font-mono uppercase tracking-widest text-charcoal-soft font-medium mb-1">Passed ({passed.length})</div>
-          <p className="text-[12.5px] text-charcoal-soft mb-3">Only editors see these. Update the date when applications reopen, or delete them.</p>
-          <div className="flex flex-col gap-4 opacity-70">{passed.map((i) => renderItem(i, true))}</div>
-        </div>
+        <details className="mt-10">
+          <summary className="cursor-pointer text-[11px] font-mono uppercase tracking-widest text-charcoal-soft font-medium">Passed ({passed.length})</summary>
+          <p className="text-[12.5px] text-charcoal-soft mt-2">Only editors see these. Update the date when applications reopen, or delete them.</p>
+          <ul className="opacity-70">{passed.map((i) => renderDeadline(i, true))}</ul>
+        </details>
       )}
     </section>
   );
