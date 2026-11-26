@@ -34,6 +34,7 @@ export default function RootLayout({ children }) {
             <div className="max-w-[1120px] mx-auto flex justify-between items-center flex-wrap gap-4">
               <div className="flex items-center gap-4 flex-wrap">
                 <span className="font-display font-semibold text-sm">The Commercial Hive</span>
+                <Link href="/guide" className="text-[12.5px] text-charcoal-soft hover:text-charcoal">Student Guide</Link>
                 <Link href="/glossary" className="text-[12.5px] text-charcoal-soft hover:text-charcoal">Glossary</Link>
                 <Link href="/privacy" className="text-[12.5px] text-charcoal-soft hover:text-charcoal">Privacy</Link>
                 <Link href="/terms" className="text-[12.5px] text-charcoal-soft hover:text-charcoal">Terms</Link>

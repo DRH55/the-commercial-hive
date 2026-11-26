@@ -4,7 +4,7 @@ const BASE = "https://www.thecommercialhive.com";
 
 // Lists the public pages worth finding in search. Member profiles are left out on purpose.
 export default async function sitemap() {
-  const pages = ["", "/news", "/challenges", "/discussions", "/glossary", "/about", "/badges", "/privacy", "/terms"].map(
+  const pages = ["", "/news", "/challenges", "/discussions", "/glossary", "/guide", "/about", "/badges", "/privacy", "/terms"].map(
     (path) => ({ url: `${BASE}${path}`, changeFrequency: path === "" || path === "/news" ? "daily" : "monthly" })
   );
 
