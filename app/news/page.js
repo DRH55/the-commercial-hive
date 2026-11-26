@@ -5,7 +5,8 @@ import { Plus } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
 import { CATEGORIES, categoryLabel } from "@/lib/data";
 import { useAuth } from "../components/AuthProvider";
-import CardPhoto from "../components/CardPhoto";
+import ArticleCard from "../components/ArticleCard";
+import Reveal from "../components/Reveal";
 
 export default function NewsPage() {
   const { user } = useAuth();
@@ -13,7 +14,7 @@ export default function NewsPage() {
   const [filter, setFilter] = useState(null);
 
   useEffect(() => {
-    supabase.from("articles").select("*, profiles(name)").eq("status", "published")
+    supabase.from("articles").select("*, profiles(name, photo_url)").eq("status", "published")
       .order("published_at", { ascending: false })
       .then(({ data }) => setArticles(data || []));
   }, []);
@@ -43,17 +44,8 @@ export default function NewsPage() {
         <div className="card text-center py-12 text-charcoal-soft mt-7">No published articles in this category yet.</div>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 mt-7">
-          {filtered.map((a) => (
-            <Link key={a.id} href={`/news/${a.slug}`} className="card card-clickable block">
-              <CardPhoto url={a.image_url} />
-              <div className="flex gap-1.5 flex-wrap">
-                <span className="text-[10.5px] font-mono uppercase tracking-wide bg-amber/10 text-amber px-2.5 py-1 rounded">{a.tag}</span>
-                <span className="text-[10.5px] font-mono uppercase tracking-wide bg-charcoal/[0.08] text-charcoal-soft px-2.5 py-1 rounded">{categoryLabel(a.category_id)}</span>
-              </div>
-              <h3 className="text-lg font-medium mt-3 leading-snug">{a.title}</h3>
-              <p className="text-sm text-charcoal-soft mt-3">{a.excerpt}</p>
-              <p className="text-[12.5px] text-charcoal-soft mt-2.5">{a.profiles?.name}</p>
-            </Link>
+          {filtered.map((a, n) => (
+            <Reveal key={a.id} delay={(n % 3) * 100}><ArticleCard article={a} /></Reveal>
           ))}
         </div>
       )}

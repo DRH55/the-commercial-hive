@@ -27,7 +27,7 @@ export default function HexagonDecoration() {
   return (
     <svg
       viewBox="0 0 400 400"
-      className="honeycomb-decoration absolute pointer-events-none"
+      className="honeycomb-decoration absolute pointer-events-none hidden sm:block"
       style={{ top: "-60px", right: "-80px", width: "460px", height: "460px", zIndex: 0 }}
       aria-hidden="true"
     >
