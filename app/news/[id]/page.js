@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase/client";
 import { categoryLabel } from "@/lib/data";
 import LikeButton from "../../components/LikeButton";
 import ArticleGlossary from "../../components/ArticleGlossary";
+import ArticlePhoto from "../../components/ArticlePhoto";
 import { useAuth } from "../../components/AuthProvider";
 
 function MultiPara({ text }) {
@@ -60,6 +61,7 @@ export default function ArticlePage() {
         <LikeButton table="article_likes" column="article_id" targetId={article.id} />
       </div>
       <p className="mt-5 text-[16.5px] text-charcoal-soft italic max-w-[640px] leading-relaxed">{article.excerpt}</p>
+      <ArticlePhoto url={article.image_url} credit={article.image_credit} title={article.title} className="mt-5 max-w-[680px]" />
 
       <div className="grid lg:grid-cols-[1fr_280px] gap-8 mt-2 items-start">
         <div className="min-w-0">

@@ -5,6 +5,7 @@ import { Plus } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
 import { CATEGORIES, categoryLabel } from "@/lib/data";
 import { useAuth } from "../components/AuthProvider";
+import CardPhoto from "../components/CardPhoto";
 
 export default function NewsPage() {
   const { user } = useAuth();
@@ -44,6 +45,7 @@ export default function NewsPage() {
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 mt-7">
           {filtered.map((a) => (
             <Link key={a.id} href={`/news/${a.slug}`} className="card card-clickable block">
+              <CardPhoto url={a.image_url} />
               <div className="flex gap-1.5 flex-wrap">
                 <span className="text-[10.5px] font-mono uppercase tracking-wide bg-amber/10 text-amber px-2.5 py-1 rounded">{a.tag}</span>
                 <span className="text-[10.5px] font-mono uppercase tracking-wide bg-charcoal/[0.08] text-charcoal-soft px-2.5 py-1 rounded">{categoryLabel(a.category_id)}</span>

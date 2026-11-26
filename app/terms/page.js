@@ -46,6 +46,10 @@ export default function TermsPage() {
             placement or internship.
           </li>
           <li>
+            If you add a photo or image, you confirm that you made it or have permission to use it, and that anyone
+            recognisable in it is happy for it to be published.
+          </li>
+          <li>
             Don't post anything unlawful, defamatory, discriminatory or abusive, or anything that infringes someone
             else's rights.
           </li>

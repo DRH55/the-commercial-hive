@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { LogIn, Printer, Share2, Award, Trash2 } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
+import { PHOTO_BUCKET } from "@/lib/articlePhoto";
 import { BADGES, EDITOR_BADGE, computeEarnedBadges, externalUrl } from "@/lib/data";
 import { useAuth } from "../components/AuthProvider";
 import Avatar from "../components/Avatar";
@@ -81,12 +82,14 @@ export default function ProfilePage() {
     }
 
     // Supabase doesn't clear storage when a user is deleted, so remove their photos first.
-    const { data: files } = await supabase.storage.from("avatars").list(user.id);
-    if (files?.length) {
-      const paths = files.map((f) => `${user.id}/${f.name}`);
-      const { data: removed, error: removeError } = await supabase.storage.from("avatars").remove(paths);
-      if (removeError || (removed?.length || 0) < paths.length) {
-        setDeleteError("We couldn't remove your profile photo, so nothing has been deleted. Please try again.");
+    for (const bucket of ["avatars", PHOTO_BUCKET]) {
+      const { data: files, error: listError } = await supabase.storage.from(bucket).list(user.id, { limit: 1000 });
+      const paths = (files || []).map((f) => `${user.id}/${f.name}`);
+      const { data: removed, error: removeError } = paths.length
+        ? await supabase.storage.from(bucket).remove(paths)
+        : { data: [], error: null };
+      if (listError || removeError || (removed?.length || 0) < paths.length) {
+        setDeleteError("We couldn't remove your photos, so your profile has not been deleted. Please try again.");
         setDeleting(false);
         return;
       }

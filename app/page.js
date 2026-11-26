@@ -7,6 +7,7 @@ import { categoryLabel } from "@/lib/data";
 import Avatar from "./components/Avatar";
 import HexagonDecoration from "./components/HexagonDecoration";
 import HiveBuzz from "./components/HiveBuzz";
+import CardPhoto from "./components/CardPhoto";
 import { useAuth } from "./components/AuthProvider";
 
 export default function HomePage() {
@@ -66,6 +67,7 @@ export default function HomePage() {
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {articles.map((a) => (
               <Link key={a.id} href={`/news/${a.slug}`} className="card card-clickable block">
+                <CardPhoto url={a.image_url} />
                 <span className="text-[10.5px] font-mono uppercase tracking-wide bg-amber/10 text-amber px-2.5 py-1 rounded">{a.tag}</span>
                 <h3 className="text-lg font-medium mt-3 leading-snug">{a.title}</h3>
                 <p className="text-sm text-charcoal-soft mt-3">{a.excerpt}</p>

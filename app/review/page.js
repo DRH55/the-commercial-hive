@@ -6,6 +6,9 @@ import { supabase } from "@/lib/supabase/client";
 import { CATEGORIES, categoryLabel } from "@/lib/data";
 import { useAuth } from "../components/AuthProvider";
 import Avatar from "../components/Avatar";
+import PhotoPicker from "../components/PhotoPicker";
+import ArticlePhoto from "../components/ArticlePhoto";
+import { uploadArticlePhoto, removeArticlePhoto } from "@/lib/articlePhoto";
 
 const EDIT_FIELDS = [
   { key: "title", label: "Title", type: "input" },
@@ -26,6 +29,7 @@ export default function ReviewQueuePage() {
   const [editingId, setEditingId] = useState(null);
   const [editForm, setEditForm] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   async function load() {
     const { data: pendingData } = await supabase.from("articles").select("*, profiles(name)").eq("status", "pending").order("created_at");
@@ -61,7 +65,8 @@ export default function ReviewQueuePage() {
 
   function startEdit(article) {
     setEditingId(article.id);
-    setEditForm({ ...article });
+    setEditForm({ ...article, newPhoto: null, removePhoto: false });
+    setSaveError("");
   }
 
   function cancelEdit() {
@@ -71,7 +76,22 @@ export default function ReviewQueuePage() {
 
   async function saveEdit() {
     setSaving(true);
-    await supabase.from("articles").update({
+    setSaveError("");
+    const previousUrl = editForm.image_url || null;
+    let imageUrl = editForm.removePhoto ? null : previousUrl;
+    if (editForm.newPhoto) {
+      try {
+        imageUrl = await uploadArticlePhoto(supabase, editForm.author_id, editForm.newPhoto);
+      } catch {
+        setSaving(false);
+        setSaveError("The photo didn't upload, so nothing has been saved. Please try again.");
+        return;
+      }
+    }
+    const photoFields = imageUrl || previousUrl
+      ? { image_url: imageUrl, image_credit: imageUrl ? (editForm.image_credit || "").trim() || null : null }
+      : {};
+    const { error } = await supabase.from("articles").update({
       title: editForm.title,
       category_id: editForm.category_id,
       excerpt: editForm.excerpt,
@@ -79,7 +99,15 @@ export default function ReviewQueuePage() {
       commercial: editForm.commercial,
       legal: editForm.legal,
       interview: editForm.interview,
+      ...photoFields,
     }).eq("id", editForm.id);
+    if (error) {
+      if (imageUrl && imageUrl !== previousUrl) await removeArticlePhoto(supabase, imageUrl);
+      setSaving(false);
+      setSaveError("Those changes didn't save. Please try again.");
+      return;
+    }
+    if (previousUrl && previousUrl !== imageUrl) await removeArticlePhoto(supabase, previousUrl);
     setSaving(false);
     cancelEdit();
     load();
@@ -147,7 +175,7 @@ export default function ReviewQueuePage() {
           {pending.map((a) => (
             <div key={a.id} className="card">
               {editingId === a.id ? (
-                <ArticleEditForm form={editForm} setForm={setEditForm} onSave={saveEdit} onCancel={cancelEdit} saving={saving} />
+                <ArticleEditForm form={editForm} setForm={setEditForm} onSave={saveEdit} onCancel={cancelEdit} saving={saving} error={saveError} />
               ) : (
                 <>
                   <div className="flex justify-between items-start flex-wrap gap-3">
@@ -173,6 +201,7 @@ export default function ReviewQueuePage() {
                       </button>
                     </div>
                   </div>
+                  <ArticlePhoto url={a.image_url} credit={a.image_credit} title={a.title} className="mt-3.5" />
                   <div className="card mt-3.5"><h4 className="text-[11px] font-mono uppercase tracking-wide text-amber font-medium mb-1.5">The Hook</h4><p className="text-sm">{a.excerpt}</p></div>
                   <div className="card mt-2.5"><h4 className="text-[11px] font-mono uppercase tracking-wide text-amber font-medium mb-1.5">Commercially</h4><p className="text-sm whitespace-pre-line">{a.commercial}</p></div>
                   <div className="card mt-2.5"><h4 className="text-[11px] font-mono uppercase tracking-wide text-amber font-medium mb-1.5">Legally</h4><p className="text-sm whitespace-pre-line">{a.legal}</p></div>
@@ -190,7 +219,7 @@ export default function ReviewQueuePage() {
           {published.map((a) => (
             <div key={a.id} className="card">
               {editingId === a.id ? (
-                <ArticleEditForm form={editForm} setForm={setEditForm} onSave={saveEdit} onCancel={cancelEdit} saving={saving} />
+                <ArticleEditForm form={editForm} setForm={setEditForm} onSave={saveEdit} onCancel={cancelEdit} saving={saving} error={saveError} />
               ) : (
                 <div className="flex justify-between items-start flex-wrap gap-3">
                   <div>
@@ -234,7 +263,7 @@ export default function ReviewQueuePage() {
   );
 }
 
-function ArticleEditForm({ form, setForm, onSave, onCancel, saving }) {
+function ArticleEditForm({ form, setForm, onSave, onCancel, saving, error }) {
   function set(key, value) {
     setForm((f) => ({ ...f, [key]: value }));
   }
@@ -255,6 +284,30 @@ function ArticleEditForm({ form, setForm, onSave, onCancel, saving }) {
           )}
         </div>
       ))}
+      <div>
+        <div className="text-[11px] font-mono uppercase tracking-wide text-charcoal-soft mb-1.5">Photo</div>
+        {form.image_url && !form.removePhoto && !form.newPhoto && (
+          <div className="mb-2.5">
+            <ArticlePhoto url={form.image_url} title={form.title} />
+            <button type="button" className="btn-ghost mt-2.5 text-red-600 border-red-300" onClick={() => set("removePhoto", true)}>Remove current photo</button>
+          </div>
+        )}
+        {form.removePhoto && !form.newPhoto && (
+          <p className="text-[12.5px] text-charcoal-soft mb-2.5">
+            The photo will be removed when you save.{" "}
+            <button type="button" className="text-amber font-semibold" onClick={() => set("removePhoto", false)}>Keep it</button>
+          </p>
+        )}
+        <PhotoPicker
+          photo={form.newPhoto}
+          onChange={(p) => set("newPhoto", p)}
+          chooseLabel={form.image_url && !form.removePhoto ? "Replace photo" : "Add a photo"}
+        />
+        {(form.newPhoto || (form.image_url && !form.removePhoto)) && (
+          <input className="field-input mt-2.5" maxLength={200} placeholder="Photo credit (optional)" aria-label="Photo credit" value={form.image_credit || ""} onChange={(e) => set("image_credit", e.target.value)} />
+        )}
+      </div>
+      {error && <p className="text-sm text-red-600">{error}</p>}
       <div className="flex gap-2">
         <button className="btn-primary" disabled={saving} onClick={onSave}>{saving ? "Saving…" : "Save changes"}</button>
         <button className="btn-ghost" onClick={onCancel}>Cancel</button>

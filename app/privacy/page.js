@@ -8,7 +8,7 @@ export const metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalDoc eyebrow="Legal" title="Privacy Policy" updated="2 November 2026">
+    <LegalDoc eyebrow="Legal" title="Privacy Policy" updated="26 November 2026">
       <p>
         The Commercial Hive is a community where law and business students and graduates build commercial awareness,
         publish short analysis, and keep a public portfolio. This page explains what personal information we collect,
@@ -24,8 +24,8 @@ export default function PrivacyPage() {
             Your password is handled by our sign-in provider and stored in scrambled (hashed) form. We never see it.
           </li>
           <li>
-            <strong className="text-charcoal">What you add to the site:</strong> articles you submit, challenge
-            responses, discussion posts and replies, likes, glossary terms you add, and any application you send with
+            <strong className="text-charcoal">What you add to the site:</strong> articles you submit and any photo
+            you attach to them, challenge responses, discussion posts and replies, likes, glossary terms you add, and any application you send with
             your interests and a writing sample.
           </li>
           <li>
@@ -46,7 +46,7 @@ export default function PrivacyPage() {
       <LegalSection heading="What is public and what is not">
         <p>
           <strong className="text-charcoal">Public to anyone with the link, no sign-in needed:</strong> your name, photo,
-          university, course, bio, goals, LinkedIn link, contributor tier and badges, your published articles, and your
+          university, course, bio, goals, LinkedIn link, contributor tier and badges, your published articles and their photos, and your
           discussion posts and replies. Challenge responses may also be visible to other visitors.
         </p>
         <p>
@@ -97,7 +97,7 @@ export default function PrivacyPage() {
         <p>
           We keep your information until you delete your profile. You can do that yourself at any time: sign in, open{" "}
           <Link href="/profile" className="text-amber font-semibold">My Hive</Link>, and scroll to the bottom. Deleting
-          permanently removes your login, profile, photo, articles, discussions, replies, challenge responses, likes and
+          permanently removes your login, profile, photos, articles, discussions, replies, challenge responses, likes and
           applications, and it takes effect straight away.
         </p>
         <p>
