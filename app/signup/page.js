@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase/client";
+import { cleanProfilePhoto } from "@/lib/articlePhoto";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -26,6 +27,18 @@ export default function SignupPage() {
     setError("");
     setLoading(true);
 
+    // Prepare the photo first, so an unreadable file is caught before the account exists.
+    let cleanedPhoto = null;
+    if (photoFile) {
+      try {
+        cleanedPhoto = await cleanProfilePhoto(photoFile);
+      } catch {
+        setError("We couldn't open that photo. Please choose a JPG or PNG, or leave it out for now.");
+        setLoading(false);
+        return;
+      }
+    }
+
     // 1. Create the auth user (this also triggers a `profiles` row via the DB trigger)
     const { data, error: signUpError } = await supabase.auth.signUp({
       email: form.email,
@@ -38,9 +51,9 @@ export default function SignupPage() {
 
     // 2. Optionally upload their profile photo to Supabase Storage
     let photoUrl = null;
-    if (photoFile) {
-      const path = `${userId}/${Date.now()}-${photoFile.name}`;
-      const { error: uploadError } = await supabase.storage.from("avatars").upload(path, photoFile);
+    if (cleanedPhoto) {
+      const path = `${userId}/${Date.now()}.jpg`;
+      const { error: uploadError } = await supabase.storage.from("avatars").upload(path, cleanedPhoto, { contentType: "image/jpeg" });
       if (!uploadError) {
         const { data: publicUrl } = supabase.storage.from("avatars").getPublicUrl(path);
         photoUrl = publicUrl.publicUrl;

@@ -21,7 +21,8 @@ export default function PrivacyPage() {
           <li>
             <strong className="text-charcoal">What you give us when you create a profile:</strong> your name, email
             address and password, and optionally your university, course, bio, goals, profile photo and LinkedIn link.
-            Your password is handled by our sign-in provider and stored in scrambled (hashed) form. We never see it.
+            Photos are re-saved before they are uploaded, which removes hidden details
+            such as where they were taken. Your password is handled by our sign-in provider and stored in scrambled (hashed) form. We never see it.
           </li>
           <li>
             <strong className="text-charcoal">What you add to the site:</strong> articles you submit and any photo

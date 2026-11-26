@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { LogIn, Printer, Share2, Award, Trash2 } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
-import { PHOTO_BUCKET } from "@/lib/articlePhoto";
+import { PHOTO_BUCKET, cleanProfilePhoto } from "@/lib/articlePhoto";
 import { BADGES, EDITOR_BADGE, computeEarnedBadges, externalUrl } from "@/lib/data";
 import { useAuth } from "../components/AuthProvider";
 import Avatar from "../components/Avatar";
@@ -49,8 +49,15 @@ export default function ProfilePage() {
     const file = e.target.files?.[0];
     if (!file || !user) return;
     setPhotoError("");
-    const path = `${user.id}/${Date.now()}-${file.name}`;
-    const { error } = await supabase.storage.from("avatars").upload(path, file);
+    let cleaned;
+    try {
+      cleaned = await cleanProfilePhoto(file);
+    } catch {
+      setPhotoError("We couldn't open that file. Please choose a JPG or PNG.");
+      return;
+    }
+    const path = `${user.id}/${Date.now()}.jpg`;
+    const { error } = await supabase.storage.from("avatars").upload(path, cleaned, { contentType: "image/jpeg" });
     if (!error) {
       const { data } = supabase.storage.from("avatars").getPublicUrl(path);
       await supabase.from("profiles").update({ photo_url: data.publicUrl }).eq("id", user.id);
