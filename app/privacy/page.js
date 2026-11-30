@@ -8,7 +8,7 @@ export const metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalDoc eyebrow="Legal" title="Privacy Policy" updated="26 November 2026">
+    <LegalDoc eyebrow="Legal" title="Privacy Policy" updated="30 November 2026">
       <p>
         The Commercial Hive is a community where law and business students and graduates build commercial awareness,
         publish short analysis, and keep a public portfolio. This page explains what personal information we collect,
@@ -48,7 +48,8 @@ export default function PrivacyPage() {
         <p>
           <strong className="text-charcoal">Public to anyone with the link, no sign-in needed:</strong> your name, photo,
           university, course, bio, goals, LinkedIn link, contributor tier and badges, your published articles and their photos, and your
-          discussion posts and replies. Challenge responses may also be visible to other visitors.
+          discussion posts and replies. Your challenge answers are also public, and appear with your name on the challenge
+          page and on your profile. Editors can remove them.
         </p>
         <p>
           <strong className="text-charcoal">Not public:</strong> your email address and password. Your email is used for
@@ -56,7 +57,7 @@ export default function PrivacyPage() {
           editors.
         </p>
         <p>
-          We ask search engines not to list member profile pages or the contributors directory. Published articles carry
+          We ask search engines not to list member profile pages or the contributors directory. Published articles and challenge pages carry
           the author's name and may appear in search results. We can't control other websites that copy or link to
           public content.
         </p>

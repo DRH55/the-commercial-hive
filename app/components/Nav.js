@@ -5,6 +5,7 @@ import Image from "next/image";
 import { Menu, X, LogIn } from "lucide-react";
 import { useAuth } from "./AuthProvider";
 import Avatar from "./Avatar";
+import usePendingReviews from "./usePendingReviews";
 import { supabase } from "@/lib/supabase/client";
 
 const LINKS = [
@@ -19,6 +20,7 @@ const LINKS = [
 export default function Nav() {
   const { user, profile } = useAuth();
   const [open, setOpen] = useState(false);
+  const waiting = usePendingReviews(profile?.site_role === "editor");
 
   return (
     <nav className="sticky top-0 z-40 bg-white/85 backdrop-blur border-b border-line">
@@ -38,7 +40,9 @@ export default function Nav() {
             <Link href="/profile" className="text-[13.5px] font-medium text-charcoal-soft hover:text-charcoal">My Hive</Link>
           )}
           {profile?.site_role === "editor" && (
-            <Link href="/review" className="text-[13.5px] font-medium text-amber">Review Queue</Link>
+            <Link href="/review" className="text-[13.5px] font-medium text-amber inline-flex items-center gap-1.5">
+              Review Queue{waiting > 0 && <WaitingDot count={waiting} />}
+            </Link>
           )}
           {user && (
             <Link href="/news/submit" className="btn-ghost">Submit an Article</Link>
@@ -53,8 +57,9 @@ export default function Nav() {
           )}
         </div>
 
-        <button className="xl:hidden" onClick={() => setOpen((o) => !o)} aria-label="Menu">
+        <button className="xl:hidden relative" onClick={() => setOpen((o) => !o)} aria-label="Menu">
           {open ? <X size={22} /> : <Menu size={22} />}
+          {!open && waiting > 0 && <span className="absolute -top-0.5 -right-1"><WaitingDot count={waiting} /></span>}
         </button>
       </div>
 
@@ -67,7 +72,9 @@ export default function Nav() {
           ))}
           <Link href="/profile" className="py-2.5 border-b border-line text-sm" onClick={() => setOpen(false)}>My Hive</Link>
           {profile?.site_role === "editor" && (
-            <Link href="/review" className="py-2.5 border-b border-line text-sm text-amber" onClick={() => setOpen(false)}>Review Queue</Link>
+            <Link href="/review" className="py-2.5 border-b border-line text-sm text-amber flex items-center gap-2" onClick={() => setOpen(false)}>
+              Review Queue{waiting > 0 && <WaitingDot count={waiting} />}
+            </Link>
           )}
           {user && (
             <Link href="/news/submit" className="py-2.5 border-b border-line text-sm" onClick={() => setOpen(false)}>Submit an Article</Link>
@@ -84,4 +91,10 @@ export default function Nav() {
       )}
     </nav>
   );
+}
+
+// Red dot telling editors something is waiting for them.
+function WaitingDot({ count }) {
+  const label = `${count} waiting for review`;
+  return <span role="img" aria-label={label} title={label} className="block w-2.5 h-2.5 rounded-full bg-red-600 ring-2 ring-white" />;
 }

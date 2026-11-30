@@ -8,6 +8,7 @@ import { useAuth } from "../components/AuthProvider";
 import Avatar from "../components/Avatar";
 import PhotoPicker from "../components/PhotoPicker";
 import ArticlePhoto from "../components/ArticlePhoto";
+import { REVIEWS_CHANGED } from "../components/usePendingReviews";
 import { uploadArticlePhoto, removeArticlePhoto } from "@/lib/articlePhoto";
 
 const EDIT_FIELDS = [
@@ -40,6 +41,8 @@ export default function ReviewQueuePage() {
     setPublished(publishedData || []);
     setRejected(rejectedData || []);
     setApplications(applicationData || []);
+    // Lets the red dot in the menu update straight after a decision.
+    window.dispatchEvent(new Event(REVIEWS_CHANGED));
   }
 
   useEffect(() => { load(); }, []);

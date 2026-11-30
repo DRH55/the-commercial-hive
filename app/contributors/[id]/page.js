@@ -6,6 +6,7 @@ import { Printer, Share2, ArrowRight, Award, Flame, Linkedin, Check } from "luci
 import { supabase } from "@/lib/supabase/client";
 import { categoryLabel, BADGES, EDITOR_BADGE, computeEarnedBadges, externalUrl } from "@/lib/data";
 import Avatar from "../../components/Avatar";
+import AnswerText from "../../components/AnswerText";
 
 export default function ContributorProfilePage() {
   const { id } = useParams();
@@ -22,10 +23,18 @@ export default function ContributorProfilePage() {
       .eq("id", id).single().then(({ data }) => { setProfile(data); setMissing(!data); });
     supabase.from("articles").select("*").eq("author_id", id).eq("status", "published")
       .order("published_at", { ascending: false }).then(({ data }) => setArticles(data || []));
-    supabase.from("challenge_responses").select("*, challenges(category_id)").eq("user_id", id).then(({ data }) =>
+    supabase.from("challenge_responses").select("*, challenges(category_id, title, question)").eq("user_id", id)
+      .order("created_at", { ascending: false }).then(({ data }) =>
       setResponses((data || []).map((r) => ({ ...r, category_id: r.challenges?.category_id }))));
     supabase.from("discussion_replies").select("*").eq("author_id", id).then(({ data }) => setReplies(data || []));
   }, [id]);
+
+  // Links such as /contributors/…#challenges arrive before the answers have loaded.
+  useEffect(() => {
+    if (profile && responses.length && window.location.hash === "#challenges") {
+      document.getElementById("challenges")?.scrollIntoView();
+    }
+  }, [profile, responses]);
 
   if (missing) {
     return (
@@ -50,7 +59,7 @@ export default function ContributorProfilePage() {
   const stats = [
     { one: "Published article", many: "Published articles", value: articles.length },
     { one: "Practice area", many: "Practice areas", value: subjects.length },
-    { one: "Challenge answered", many: "Challenges answered", value: responses.length },
+    { one: "Challenge answered", many: "Challenges answered", value: responses.length, href: "#challenges" },
     { one: "Discussion reply", many: "Discussion replies", value: replies.length },
     { one: "Badge earned", many: "Badges earned", value: earned.size },
   ].filter((s) => s.value > 0);
@@ -101,12 +110,17 @@ export default function ContributorProfilePage() {
 
           {stats.length > 0 && (
             <div className="flex flex-wrap gap-x-10 gap-y-5 mt-7 pt-6 border-t border-line">
-              {stats.map((s) => (
-                <div key={s.many}>
-                  <div className="font-display font-semibold text-[26px] leading-none">{s.value}</div>
-                  <div className="text-[12px] text-charcoal-soft mt-1.5">{s.value === 1 ? s.one : s.many}</div>
-                </div>
-              ))}
+              {stats.map((s) => {
+                const Stat = s.href ? "a" : "div";
+                return (
+                  <Stat key={s.many} href={s.href} className={s.href ? "group" : undefined}>
+                    <div className={`font-display font-semibold text-[26px] leading-none ${s.href ? "text-amber" : ""}`}>{s.value}</div>
+                    <div className={`text-[12px] text-charcoal-soft mt-1.5 ${s.href ? "underline underline-offset-4 decoration-amber/50 group-hover:text-amber print:no-underline" : ""}`}>
+                      {s.value === 1 ? s.one : s.many}
+                    </div>
+                  </Stat>
+                );
+              })}
             </div>
           )}
         </div>
@@ -156,6 +170,27 @@ export default function ContributorProfilePage() {
               </div>
             )}
           </div>
+
+          {responses.length > 0 && (
+            <div id="challenges" className="card p-7 sm:p-9 scroll-mt-24">
+              <h2 className="text-[19px]">Challenge answers</h2>
+              <div className="mt-2">
+                {responses.map((r) => (
+                  <div key={r.id} className="py-6 border-b border-line last:border-0 last:pb-0">
+                    <div className="text-[12px] text-charcoal-soft">
+                      {r.category_id && <><span className="font-semibold text-amber">{categoryLabel(r.category_id)}</span>{" · "}</>}
+                      {new Date(r.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}
+                    </div>
+                    <h3 className="text-[17px] leading-snug mt-2">
+                      <Link href={`/challenges/${r.challenge_id}`} className="hover:text-amber">{r.challenges?.title}</Link>
+                    </h3>
+                    {r.challenges?.question && <p className="text-[13.5px] text-charcoal-soft leading-relaxed mt-2">{r.challenges.question}</p>}
+                    <div className="mt-3 pl-4 border-l-2 border-amber/40"><AnswerText text={r.response} /></div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         <aside className="flex flex-col gap-7">

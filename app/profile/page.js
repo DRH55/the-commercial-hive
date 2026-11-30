@@ -30,7 +30,7 @@ export default function ProfilePage() {
   useEffect(() => {
     if (!user) return;
     supabase.from("articles").select("*").eq("author_id", user.id).then(({ data }) => setActivity((a) => ({ ...a, articles: data || [] })));
-    supabase.from("challenge_responses").select("*, challenges(category_id)").eq("user_id", user.id).then(({ data }) =>
+    supabase.from("challenge_responses").select("*, challenges(category_id, title)").eq("user_id", user.id).then(({ data }) =>
       setActivity((a) => ({ ...a, responses: (data || []).map((r) => ({ ...r, category_id: r.challenges?.category_id })) })));
     supabase.from("discussion_replies").select("*").eq("author_id", user.id).then(({ data }) => setActivity((a) => ({ ...a, replies: data || [] })));
     supabase.from("applications").select("*").eq("user_id", user.id).then(({ data }) => setActivity((a) => ({ ...a, applications: data || [] })));
@@ -150,7 +150,7 @@ export default function ProfilePage() {
   const statusLabel = { published: "Published", rejected: "Not published", pending: "Pending review" };
   const history = [
     ...activity.articles.map((a) => ({ label: statusLabel[a.status] || a.status, title: a.title, href: `/news/${a.slug}`, when: a.created_at })),
-    ...activity.responses.map((r) => ({ label: "Challenge", title: "Submitted a response", href: r.challenge_id ? `/challenges/${r.challenge_id}` : null, when: r.created_at })),
+    ...activity.responses.map((r) => ({ label: "Challenge", title: r.challenges?.title || "Submitted a response", href: `/contributors/${user.id}#challenges`, when: r.created_at })),
     ...activity.replies.map((r) => ({ label: "Discussion", title: r.body, href: "/discussions", when: r.created_at })),
   ].sort((a, b) => String(b.when).localeCompare(String(a.when)));
 
