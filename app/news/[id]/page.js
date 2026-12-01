@@ -7,6 +7,7 @@ import { categoryLabel } from "@/lib/data";
 import LikeButton from "../../components/LikeButton";
 import ArticleGlossary from "../../components/ArticleGlossary";
 import ArticlePhoto from "../../components/ArticlePhoto";
+import SourceList from "../../components/SourceList";
 import { useAuth } from "../../components/AuthProvider";
 
 function MultiPara({ text }) {
@@ -69,6 +70,7 @@ export default function ArticlePage() {
           <Block title="Why it matters commercially" text={article.commercial} />
           <Block title="Why it matters legally" text={article.legal} />
           <Block title="Interview relevance" text={article.interview} />
+          <SourceList sources={article.sources} className="mt-5 max-w-[680px]" />
         </div>
         <ArticleGlossary articleId={article.id} canEdit={canEditGlossary} />
       </div>

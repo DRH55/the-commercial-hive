@@ -8,6 +8,9 @@ import { useAuth } from "../components/AuthProvider";
 import Avatar from "../components/Avatar";
 import PhotoPicker from "../components/PhotoPicker";
 import ArticlePhoto from "../components/ArticlePhoto";
+import SourcesEditor from "../components/SourcesEditor";
+import SourceList from "../components/SourceList";
+import { cleanSources } from "@/lib/sources";
 import { REVIEWS_CHANGED } from "../components/usePendingReviews";
 import { uploadArticlePhoto, removeArticlePhoto } from "@/lib/articlePhoto";
 
@@ -68,7 +71,10 @@ export default function ReviewQueuePage() {
 
   function startEdit(article) {
     setEditingId(article.id);
-    setEditForm({ ...article, newPhoto: null, removePhoto: false });
+    setEditForm({
+      ...article, newPhoto: null, removePhoto: false,
+      sourceRows: (article.sources || []).map((s) => ({ title: s.title || "", url: s.url || "" })),
+    });
     setSaveError("");
   }
 
@@ -78,6 +84,11 @@ export default function ReviewQueuePage() {
   }
 
   async function saveEdit() {
+    const cleaned = cleanSources(editForm.sourceRows);
+    if (cleaned.error) {
+      setSaveError(cleaned.error);
+      return;
+    }
     setSaving(true);
     setSaveError("");
     const previousUrl = editForm.image_url || null;
@@ -102,6 +113,7 @@ export default function ReviewQueuePage() {
       commercial: editForm.commercial,
       legal: editForm.legal,
       interview: editForm.interview,
+      sources: cleaned.sources,
       ...photoFields,
     }).eq("id", editForm.id);
     if (error) {
@@ -208,6 +220,7 @@ export default function ReviewQueuePage() {
                   <div className="card mt-3.5"><h4 className="text-[11px] font-mono uppercase tracking-wide text-amber font-medium mb-1.5">The Hook</h4><p className="text-sm">{a.excerpt}</p></div>
                   <div className="card mt-2.5"><h4 className="text-[11px] font-mono uppercase tracking-wide text-amber font-medium mb-1.5">Commercially</h4><p className="text-sm whitespace-pre-line">{a.commercial}</p></div>
                   <div className="card mt-2.5"><h4 className="text-[11px] font-mono uppercase tracking-wide text-amber font-medium mb-1.5">Legally</h4><p className="text-sm whitespace-pre-line">{a.legal}</p></div>
+                  <SourceList sources={a.sources} className="mt-2.5" />
                 </>
               )}
             </div>
@@ -287,6 +300,10 @@ function ArticleEditForm({ form, setForm, onSave, onCancel, saving, error }) {
           )}
         </div>
       ))}
+      <div>
+        <div className="text-[11px] font-mono uppercase tracking-wide text-charcoal-soft mb-1.5">Sources</div>
+        <SourcesEditor rows={form.sourceRows || []} onChange={(rows) => set("sourceRows", rows)} />
+      </div>
       <div>
         <div className="text-[11px] font-mono uppercase tracking-wide text-charcoal-soft mb-1.5">Photo</div>
         {form.image_url && !form.removePhoto && !form.newPhoto && (

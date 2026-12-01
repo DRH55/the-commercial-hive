@@ -6,6 +6,8 @@ import { supabase } from "@/lib/supabase/client";
 import { CATEGORIES, slugify } from "@/lib/data";
 import { useAuth } from "../../components/AuthProvider";
 import PhotoPicker from "../../components/PhotoPicker";
+import SourcesEditor from "../../components/SourcesEditor";
+import { cleanSources } from "@/lib/sources";
 import { uploadArticlePhoto, removeArticlePhoto } from "@/lib/articlePhoto";
 
 export default function SubmitArticlePage() {
@@ -17,6 +19,7 @@ export default function SubmitArticlePage() {
   const [photo, setPhoto] = useState(null);
   const [credit, setCredit] = useState("");
   const [hasRights, setHasRights] = useState(false);
+  const [sourceRows, setSourceRows] = useState([]);
 
   function set(key, value) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -46,6 +49,11 @@ export default function SubmitArticlePage() {
       setError("Please confirm you have the right to use your photo, or remove it.");
       return;
     }
+    const cleaned = cleanSources(sourceRows);
+    if (cleaned.error) {
+      setError(cleaned.error);
+      return;
+    }
     setSubmitting(true);
     let imageUrl = null;
     if (photo) {
@@ -68,6 +76,7 @@ export default function SubmitArticlePage() {
       legal: form.legal,
       interview: form.interview,
       status: "pending",
+      sources: cleaned.sources,
       ...(imageUrl ? { image_url: imageUrl, image_credit: credit.trim() || null } : {}),
     });
     if (insertError) {
@@ -118,6 +127,12 @@ export default function SubmitArticlePage() {
         <Field label="Interview relevance">
           <textarea className="field-input" rows={3} value={form.interview} onChange={(e) => set("interview", e.target.value)} />
         </Field>
+
+        <div>
+          <div className="text-xs font-semibold text-charcoal-soft mb-1.5">Sources (optional)</div>
+          <p className="text-[12.5px] text-charcoal-soft mb-2.5">Where readers can check the facts: a news report, a court judgment, a regulator's page. They appear at the bottom of your article.</p>
+          <SourcesEditor rows={sourceRows} onChange={setSourceRows} />
+        </div>
 
         <div>
           <div className="text-xs font-semibold text-charcoal-soft mb-1.5">Photo (optional)</div>
